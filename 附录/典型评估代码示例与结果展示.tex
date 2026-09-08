@@ -1,17 +1,19 @@
 \chapter{典型评估代码示例与结果展示}\label{典型评估代码示例与结果展示}
 
-本附录是第~\ref{OpenBench评估系统} 章平台工作流和第~\ref{典型评估案例分析} 章案例读图的操作补充，给出当前 OpenBench 的最小可复制配置和结果读取方式。示例按 OpenBench \OpenBenchVersion 核对。若本地版本更新，应先用 \texttt{smoke-test} 和 \texttt{--help} 确认可用命令。
+附录~\ref{openbench.yaml完整配置模板} 介绍了各配置块的分工，本附录进一步将具体设置与输出结果联系起来。内置样例先展示数据怎样进入评估，再由多模式和分组片段说明比较对象改变后如何组织配置。最后回到读图时需要辨明的变量、参照、样本和指标，将第~\ref{OpenBench评估系统} 章的平台流程与第~\ref{典型评估案例分析} 章的结果解读连接起来。
+
+以下均为教学范例，采用 OpenBench \OpenBenchVersion 的配置语法，用于理解配置与结果的关系，不以实际部署或运行作为阅读前提。
 
 \section{使用 \texttt{smoke-test} 的最小样例}
 
-安装后先运行内置样例。该命令会解包小型参照数据和模拟数据，生成可运行配置，并执行检查，
+\texttt{smoke-test} 的内置样例使用小型参照数据和模拟数据，便于从一个简单任务了解评估流程。下面并列给出基础自检与执行并保留样例的命令。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 openbench smoke-test
 openbench smoke-test --run --keep
 \end{lstlisting}
 
-\texttt{--run} 会完整执行评估。\texttt{--keep} 会保留解包后的样例目录和替换占位符后的配置文件，便于学习。保留下来的配置文件名通常是 \path{openbench-smoke.yaml}，不是正式项目默认使用的 \path{openbench.yaml}。不要手动运行 OpenBench 源码目录中仍带占位符的模板文件，例如，
+\texttt{--run} 表示执行评估，\texttt{--keep} 表示保留样例目录和生成的配置文件。样例配置使用 \path{openbench-smoke.yaml} 这一名称，区别于正式项目默认的 \path{openbench.yaml}。模板中的路径占位符分别表示输出位置、参照数据根目录和模拟数据根目录。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 {output_dir}
@@ -21,7 +23,9 @@ openbench smoke-test --run --keep
 
 \section{样例配置骨架}
 
-内置样例的配置结构如下。它同时包含格点模拟和站点模拟，评估 ET、LH 和 SH 三个变量，并对 ET 使用两个参照数据源，
+配置骨架同时包含格点与站点两类模拟，评估蒸散发（ET）、潜热通量（LH）和感热通量（SH）。ET 使用 GLEAM4.2a 格点数据与 GLEAM hybrid PLUMBER2 站点数据作为参照，两者对应不同的空间支持，并非两套独立格点产品。LH/SH 则分别使用 ILAMB 月尺度格点数据与 PLUMBER2 站点数据。
+
+阅读下面的配置时，可以沿同一标准变量名查看参照绑定和模拟变量映射，再比较 \texttt{grid\_case} 与 \texttt{station\_case} 的数据类型、时间尺度和文件组织方式。这样便能区分评估任务的共同设置与各类输入数据的描述。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 project:
@@ -113,13 +117,15 @@ statistics:
   enabled: false
 \end{lstlisting}
 
-该配置展示了三个关键点，参照数据使用 \texttt{data\_root} 加变量绑定。模拟实验直接位于 \texttt{simulation} 下。指标、评分、比较图表和统计模块分别在独立顶层块中声明。
+\begin{samepage}
+参照侧先用 \texttt{data\_root} 定位根目录，再通过标准变量名选择相应产品。模拟侧将实验直接列在 \texttt{simulation} 下，并在各实验中把原始变量名和单位对应到评估变量。数据位置与变量含义由此分开描述，再在同一任务中连接起来。\par
+\end{samepage}
+
+数据绑定之后，独立的指标、评分、比较图表和统计块决定如何处理与展示结果。这种分工也体现在输出目录中，使单项诊断与整体比较各有对应的查阅位置。
 
 \section{结果目录}
 
-配置检查、首次运行、缓存复用和 \texttt{--force} 完整重算的唯一入门命令链见附录~\ref{OpenBench安装与配置指南} 的“最小运行流程”。复跑 \texttt{smoke-test --run --keep} 保留的样例时，应把其中的配置路径替换为命令实际输出的路径。本节只说明运行后应检查哪些目录和证据，不重复维护命令清单。
-
-典型输出目录如下。
+输出目录按照结果用途组织文件。预处理数据保留比较所用的资料，指标和评分保存不同层面的评价结果，比较图表用于并列展示，日志与运行清单说明计算过程。下面用通用目录结构说明这些文件的位置。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 output/<project_name>/
@@ -128,35 +134,38 @@ output/<project_name>/
   scores/          # Overall_Score 等评分图和数据
   figures/         # 单组合的诊断图
   comparisons/     # HeatMap, Taylor_Diagram, Target_Diagram 等比较图
-  reports/         # report.html
+  reports/         # 仅在 project.generate_report: true 时生成 report.html
   scratch/         # 中间产物
   tmp/             # 临时文件
   debug/           # 仅在 --dump-config 时生成，含五个中间配置文件
   run.log          # 运行日志
-  stn_station_case_list.csv # 站点适配选择，仅寻找适配站点评估
+  stn_<ref_source>_<sim_source>_list.csv # 站点适配选择结果；文件名包含参照和模拟来源
   run_manifest.json  # 解析后配置、各任务缓存键与配置哈希
   .openbench_cache.json
 \end{lstlisting}
 
-内置 \texttt{smoke} 样例默认关闭报告生成，因此不一定生成 \path{reports/report.html}。
-正式项目若需要 HTML 报告，应打开 \path{project.generate_report}。
-正式解读时，建议先打开报告，再回到 \path{metrics/}、\path{scores/}
-和 \path{comparisons/} 查看细节。第~\ref{典型评估案例分析} 章中的图表也可按这些目录类别回查其证据角色。
+查阅时，可将 \path{metrics/} 中的单项指标、\path{scores/} 中的综合评分与 \path{comparisons/} 中的比较图结合起来。综合图用于概览差异，单项指标与原始序列帮助解释差异的具体表现。\path{project.generate_report} 控制 HTML 报告生成，内置 \texttt{smoke} 样例默认关闭该选项。
 
 \section{多模型配置片段}
 
-多模型比较只需在 \texttt{simulation} 下增加多个实验条目。以下片段与案例二的图表对象保持一致，展示 CoLM2024、CLM5、Today's Earth（TE）和 GLDAS 在固定 ILAMB/FLUXCOM 参照数据下进行 LH/SH 比较的核心结构。各 \texttt{simulation} 条目的 \texttt{grid\_res} 是各模式输出自身的原生分辨率；Preprocess 阶段统一按 \texttt{project.grid\_res} 重网格到同一目标分辨率，与案例二“同一重网格分辨率”的口径一致。\texttt{ILAMB\_FLUXCOM} 是说明性 \texttt{registry} 名称，正式运行时应替换为本地 \texttt{openbench ref list} 中对应数据源的实际名称，
+前面的样例区分了格点和站点模拟，本节转向多个模式之间的比较。下面以 CoLM2024、CLM5、Today's Earth（TE）和 GLDAS 四个模式的 LH/SH 评估说明配置方式。评估期为 2000--2015 年，时间尺度为月，参照为 ERA5LAND MidRes，在配置中写作 \texttt{ERA5LAND\_MidRes}。各模式分别列在 \texttt{simulation} 下，原始变量名和单位由各自的 \texttt{variables} 描述。
+
+这里需要区分评估尺度与数据的原始尺度。\texttt{project.tim\_res: Month} 指定月尺度评估，并不表示所有输入文件原本都是月尺度。例如，b11 默认的 \texttt{ERA5LAND\_MidRes} 条目对应日尺度文件。空间设置也有同样的区别，\texttt{project.grid\_res} 表示评估网格分辨率，\texttt{simulation} 中的 \texttt{grid\_res} 则描述模式输出的原始分辨率。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
+project:
+  years: [2000, 2015]
+  tim_res: Month
+
 evaluation:
   variables: [Latent_Heat, Sensible_Heat]
 
 reference:
   data_root: /data/reference
   Latent_Heat:
-    - ILAMB_FLUXCOM
+    - ERA5LAND_MidRes
   Sensible_Heat:
-    - ILAMB_FLUXCOM
+    - ERA5LAND_MidRes
 
 simulation:
   CoLM2024:
@@ -228,11 +237,11 @@ comparison:
   items: [HeatMap, Taylor_Diagram]
 \end{lstlisting}
 
-注意两个常见细节，如果后缀以点开头，例如 \texttt{.021}，应加引号。如果某个模式按变量分文件，可在具体变量下覆盖 \texttt{prefix}。
+各模式的变量名和文件组织不同，但可通过标准变量映射进入同一类评估。文件后缀以点开头时，例如 \texttt{.021}，用引号保留其字符串形式。若一个模式按变量分别存放文件，还可在具体变量下覆盖 \texttt{prefix}，描述相应的文件名前缀。
 
 \section{开启 MFM 和分类分组}
 
-若要使用 MFM，只需把它加入 \texttt{metrics}。若要按 IGBP、PFT 或气候区分组，可在 \texttt{project} 中打开对应开关，
+模式与参照的对应关系确定后，还可以改变评价方式或细化样本分组。将 MFM 加入 \texttt{metrics}，是在原有指标之外增加一种诊断。打开 \texttt{project} 中的 IGBP、PFT 或气候区分组开关，则是按不同地表或气候条件汇总结果。下面的片段同时展示这两类设置。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 project:
@@ -255,18 +264,18 @@ comparison:
     - Ridgeline_Plot
 \end{lstlisting}
 
-MFM 的数学含义见第~\ref{MFM稳健诊断型模型保真度指标} 节和附录~\ref{MFM完整数学定义与参数说明}。在结果解读中，MFM 应与 bias、RMSE、correlation、KGE/KGESS 和图表共同使用。
+MFM 的数学含义见第~\ref{MFM稳健诊断型模型保真度指标} 节和附录~\ref{MFM完整数学定义与参数说明}。解读时，将 MFM 与 bias、RMSE、correlation、KGE/KGESS 和过程图结合，可以从不同侧面观察模拟表现。分组结果进一步说明这些特征是否随地表类型或气候条件改变，其解释同时依赖各组的有效样本。
 
 \section{结果展示与复查清单}
 
-第~\ref{典型评估案例分析} 章讨论的结果图类型包括综合热图、空间指标图、站点时间序列、Taylor 图、IGBP 分组热图和 MFM 指标图。读图时建议逐项复查，
+第~\ref{典型评估案例分析} 章用综合热图、空间指标图、站点时间序列、Taylor 图、IGBP 分组热图和 MFM 指标图展示不同读图角度。配置则帮助辨明这些图比较的对象与计算条件。将配置和结果对照时，可围绕下面五个问题阅读。
 
 \begin{enumerate}
 \item 图表标题中的变量、参照数据和模拟标签是否与配置一致。
 \item 颜色条方向是否与指标含义一致，例如 RMSE 越低越好，correlation 和 MFM 通常越高越好。
-\item 有效样本数是否足够，站点图是否存在大量缺测或被跳过站点。
-\item 多参照数据结论是否一致。若不一致，应把参照数据差异写入结论边界。
-\item 综合分数是否被单项指标支持。若综合分数好但 MFM 或分布图异常，应回到分量诊断。
+\item 有效样本能否支持当前比较，缺测和被跳过的站点是否改变了图中代表的对象。
+\item 更换参照后结论是否一致，差异反映了哪些参照与样本条件。
+\item 综合分数与单项指标是否给出一致信号。若总分较好而 MFM 或分布图出现异常，可通过分量诊断解释这种差别。
 \end{enumerate}
 
-最终归档除 \texttt{openbench.yaml}、日志、报告和关键图表外，还应保存 OpenBench 版本、模式版本、参照数据版本和任何本地 \texttt{registry/profile} 修改。这样案例才从“能跑”变成“可复查”。
+这些问题将配置选择落实到结果解释。模式表现的判断既依赖指标，也依赖参照资料所覆盖的变量、区域、时期与尺度。附录~\ref{常用数据集来源与特性} 按应用领域整理常用数据来源，供进一步查阅参照产品的特性。

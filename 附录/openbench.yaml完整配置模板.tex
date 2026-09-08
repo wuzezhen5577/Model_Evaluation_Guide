@@ -1,8 +1,10 @@
-\chapter{\texttt{openbench.yaml}完整配置模板}\label{openbench.yaml完整配置模板}
+\chapter[\texttt{openbench.yaml}完整配置模板]{\texttt{openbench.yaml}\\完整配置模板}\label{openbench.yaml完整配置模板}
 
-OpenBench 当前版本采用单一 \texttt{openbench.yaml} 作为评估任务入口。该配置文件把项目范围、变量、参照数据、模拟数据、指标、不确定性分析、比较图表、统计分析和运行参数组织在同一处。本附录给出一个可复制修改的模板。模板按本书修订时的 \texttt{colm-openbench \OpenBenchVersion} 核对。实际项目中的变量名、数据源名、指标名和图表名应以 \texttt{openbench ref list}、\texttt{openbench model list}、\texttt{openbench check} 以及本地版本帮助信息为准。
+附录~\ref{OpenBench安装与配置指南} 说明了运行环境和数据目录的准备方法。本附录进一步将评估范围、数据绑定与分析任务放入同一个 \texttt{openbench.yaml}，说明各配置块怎样共同表达一项评估设计。示例采用 \texttt{colm-openbench \OpenBenchVersion} 的语法，路径和实验名称用于展示配置结构。
 
-\section{最小可运行骨架}
+\section{配置结构示例}
+
+阅读完整配置时，可先按用途辨认八个顶层块。\texttt{project} 与 \texttt{evaluation} 规定项目范围和评估变量，\texttt{reference} 与 \texttt{simulation} 绑定比较所用的数据。\texttt{metrics} 与 \texttt{scores} 选择评价方式，\texttt{comparison} 与 \texttt{statistics} 安排比较图表和统计分析。下面以蒸散发评估展示这些设置之间的对应关系。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 project:
@@ -68,14 +70,6 @@ scores:
   - nSpatialScore
   - Overall_Score
 
-uncertainty:
-  enabled: true
-  metrics: [RMSE, correlation, KGE]
-  n_resamples: 1000
-  confidence_level: 0.95
-  block_length: 12
-  seed: 42
-
 comparison:
   enabled: true
   items:
@@ -89,13 +83,17 @@ statistics:
   items: []
 \end{lstlisting}
 
-模板中有三处需要说明。第一，\texttt{uncertainty} 顶层块自 \texttt{colm-openbench 3.0.0b11} 起开放，模板中已直接启用；在 3.0.0b10 及更早版本中该块尚未开放，配置校验会拒绝未知的顶层键，沿用旧版本时应删除该块或整体注释。第二，\texttt{timezone} 当前只参与缓存签名，并不执行时区平移，跨时区站点数据仍需在数据准备阶段自行对齐。第三，\texttt{scores} 中列出的 \texttt{nPhaseScore}、\texttt{nIavScore} 和 \texttt{nSpatialScore} 是 \texttt{Overall\_Score} 的组成分量，列入后可单独落盘，便于核对综合评分由哪些分量得到，具体权重见第~\ref{评分系统与指标体系}~节。
+示例把时间、空间范围和数据位置放在评价方法之前，使后面的指标与图表对应明确的比较对象。其中，\texttt{timezone} 在该版本中只参与缓存签名，不执行时区平移，其名称不表示数据已作时区转换。
 
-\texttt{project} 块的可用字段多于模板所列。除上述字段外，还可设置 \texttt{debug\_mode}、\texttt{only\_drawing}、\texttt{force}、\texttt{io} 和 \texttt{dask}。其中 \texttt{strict\_reference} 会把参照数据元数据中低置信度的来源标记从警告升级为错误，\texttt{IGBP\_groupby}、\texttt{PFT\_groupby} 和 \texttt{climate\_zone\_groupby} 则用于按土地覆盖、植物功能型或气候区分组统计，是第~\ref{评估结论的不确定性与稳健性}~节分组稳健性检查的落地开关。
+评分列表同时包含分量和总分。\texttt{nPhaseScore}、\texttt{nIavScore} 和 \texttt{nSpatialScore} 是 \texttt{Overall\_Score} 的组成分量，单独列出后便于查看不同方面的表现，而不只看一个综合数值。分量含义和具体权重见第~\ref{评分系统与指标体系}~节。
+
+\texttt{project} 还可设置 \texttt{debug\_mode}、\texttt{only\_drawing}、\texttt{force}、\texttt{io} 和 \texttt{dask}，分别服务于调试、绘图、重算及输入输出和并行安排。启用 \texttt{strict\_reference} 时，参照数据元数据中的低置信度来源标记会从警告升级为错误。
+
+分组字段则改变结果的汇总方式。\texttt{IGBP\_groupby}、\texttt{PFT\_groupby} 和 \texttt{climate\_\ttbreak zone\_\ttbreak groupby} 分别用于按土地覆盖、植物功能型和气候区分组统计，为第~\ref{评估结论的不确定性与稳健性}~节讨论的分组检查提供结果。是否表现稳定，还要结合各组指标、样本量和具体问题判断。
 
 \section{多参照数据和多模式配置}
 
-同一变量可以绑定多个参照数据，OpenBench 会对每个“模拟--参照数据”组合分别评估，
+单项评估的结构明确后，可以在不改变标准变量名的情况下加入更多参照和模拟实验。同一变量绑定多个参照数据时，OpenBench 对每个“模拟--参照数据”组合分别评估。下面保留蒸散发变量，增加参照条目和模式实验。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 reference:
@@ -120,15 +118,17 @@ simulation:
     root_dir: /path/to/simulation/noahmp5
 \end{lstlisting}
 
+在模拟配置中，\texttt{\_defaults} 集中保存共享设置，各实验条目再给出模式名称和数据目录。实验标签用于区分被比较的输出，模式描述文件负责解释相应的数据格式与变量，二者承担不同作用。
+
 \section{大项目拆分}
 
-若模拟实验很多，可把 \texttt{simulation} 块拆到独立文件，
+模拟实验增多后，主配置可以保留整体评估设计，将较长的 \texttt{simulation} 内容放入独立文件。下面通过 \texttt{!include} 引入模拟条目，数据绑定关系保持不变。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 simulation: !include sims/all_models.yaml
 \end{lstlisting}
 
-\texttt{sims/all\_models.yaml} 的内容只包含 \texttt{simulation} 下的子项，不再重复写顶层 \texttt{simulation:}，
+被引入的 \texttt{sims/all\_models.yaml} 接在主配置的 \texttt{simulation} 之下，因此只写该块的子项，不再重复顶层 \texttt{simulation:}。下面的共享设置和实验标签与前一个示例处于相同层级。
 
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\small,breaklines=true]
 _defaults:
@@ -147,11 +147,11 @@ clm5_et:
 
 \section{检查与运行命令}
 
-配置检查、首次运行、缓存复用和 \texttt{--force} 完整重算的权威命令链见附录~\ref{OpenBench安装与配置指南} 的“最小运行流程”。本附录只维护 YAML 结构，避免同一运行说明在多处复制后随版本漂移。
+模拟条目可以直接写在主配置中，也可以通过独立文件引入。两种方式都以 \texttt{openbench.yaml} 为检查和执行入口。附录~\ref{OpenBench安装与配置指南} 的“最小运行流程”给出配置检查、首次运行、缓存复用及 \texttt{--force} 完整重算的命令，可与这里的配置结构对照阅读。
 
 \section{常见错误}
 
-表~\ref{tab:openbench_yaml_common_mistakes} 列出 \texttt{openbench.yaml} 常见配置错误与检查方式。
+配置中的字段需要相互对应。数据根目录确定文件位置，注册条目和模式描述给出数据含义，指标与图表名称选择后续处理。表~\ref{tab:openbench_yaml_common_mistakes} 按这些对应关系列出常见错误与检查方式。
 
 \begin{table}[!htbp]
 \centering
@@ -171,4 +171,4 @@ clm5_et:
 \end{tabular}
 \end{table}
 
-模板中的路径、数据集名称、变量名和单位应以本地 \texttt{OpenBench registry} 与 \texttt{model profile} 为准。配置完成后，应优先运行 \texttt{openbench check}，确认参照数据、模拟数据、变量映射和时间范围均可解析，再进入正式评估。
+配置是否完整，不只取决于 YAML 层级是否正确，还取决于路径、注册名称、变量与单位能否对应到所用数据。\texttt{OpenBench registry} 和 \texttt{model profile} 提供这些描述，\texttt{openbench check} 则检查参照、模拟、变量映射与时间范围的解析情况。附录~\ref{典型评估代码示例与结果展示} 继续结合具体配置片段与输出，说明这些设置怎样影响评估结果的阅读。
