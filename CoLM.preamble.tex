@@ -16,12 +16,25 @@
 \usepackage{booktabs}
 \usepackage{etoolbox}
 \newcommand{\OpenBenchVersion}{3.0.0b11}
-\newcommand{\GuideRevision}{2026.07}
+\newcommand{\GuideRevision}{2026.08}
 \makeatletter
 \patchcmd{\NAT@test}{\else\NAT@nm}{\else\NAT@nmfmt{\NAT@nm}}{}{}
 \let\NAT@up\itshape
 \makeatother
 %\usepackage[none]{hyphenat}
+
+% 长等宽标识符（如 NotImplementedError、reference_sensitive）在 \texttt 中默认
+% 不可断行，会撑破版心。\ttbreak 给出一个不插入连字符的断点，避免连字符被误读
+% 为标识符本身的一部分。
+\newcommand{\ttbreak}{\discretionary{}{}{}}
+% 中英混排段落常出现「有断点但都不够好」的情形，TeX 会宁可溢出版心。允许最后
+% 一遍断行时额外拉伸，消除这类 Overfull。
+\emergencystretch=2em
+% 章节标题两端对齐时，中文+英文全称的长标题会因找不到划算的断点而撑破版心。
+% 标题改为左对齐，折行后右端自然参差。
+\ctexset{section/format+=\raggedright,
+         subsection/format+=\raggedright,
+         subsubsection/format+=\raggedright}
 \usepackage{fancyhdr}
 \setlength{\headheight}{14.5pt}
 \fancypagestyle{fancy}{%

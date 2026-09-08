@@ -2,9 +2,9 @@
 
 本目录是《通用陆面模式 2024：陆面模式评估系统》的 LaTeX 源码。正式发布物只有一个：
 
-`CoLM_EvaluationGuide_20260815.pdf`（当前发布版；构建产物为 `build/CoLM_EvaluationGuide.pdf`）
+`CoLM_EvaluationGuide_20260818.pdf`（当前发布版；构建产物为 `build/CoLM_EvaluationGuide.pdf`）
 
-历史版本：`CoLM_EvaluationGuide_20260814.pdf`（已被 20260815 版取代，仅留档，请勿再引用）
+历史版本：`CoLM_EvaluationGuide_20260815.pdf`、`CoLM_EvaluationGuide_20260814.pdf`（已被 20260818 版取代，仅留档，请勿再引用）
 
 ## 构建环境
 
