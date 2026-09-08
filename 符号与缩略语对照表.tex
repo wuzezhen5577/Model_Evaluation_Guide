@@ -2,19 +2,19 @@
 \addcontentsline{toc}{chapter}{符号与缩略语对照表}
 \markboth{符号与缩略语对照表}{符号与缩略语对照表}
 
-本表汇总全书常用的缩略语、指标符号及其英文全称与中文含义，供查阅。各指标的完整数学定义见附录~\ref{评估指标公式详解}，常用数据集清单见附录~\ref{常用数据集来源与特性}，物理量的单位、正方向和时间语义见附录~\ref{物理量单位与守恒约定}。
+本表按模式与数据、物理变量、评估指标和分析方法汇总常用符号，便于在阅读各章时查阅。指标的数学定义及平台名称的具体含义见附录~\ref{评估指标公式详解}，数据集清单见附录~\ref{常用数据集来源与特性}，物理量的单位、正方向和时间语义见附录~\ref{物理量单位与守恒约定}。
 
 \begingroup
 \small
 \setlength{\LTpre}{0pt}
 \begin{longtable}{@{}>{\bfseries}p{2.6cm}p{6.6cm}p{5.6cm}@{}}
 \toprule
-缩写/符号 & 英文全称 & 中文含义 \\
+缩写/符号 & 英文名称 & 中文含义 \\
 \midrule
 \endfirsthead
 
 \toprule
-缩写/符号 & 英文全称 & 中文含义 \\
+缩写/符号 & 英文名称 & 中文含义 \\
 \midrule
 \endhead
 
@@ -41,8 +41,8 @@ PFT         & Plant Functional Type                                & 植物功�
 \multicolumn{3}{@{}l}{\textit{通量与状态变量}} \\
 \midrule
 ET          & Evapotranspiration                                  & 蒸散发 \\
-LH          & Latent Heat flux                                    & 潜热通量 \\
-SH          & Sensible Heat flux                                  & 感热通量 \\
+LH/LE       & Latent Heat flux                                    & 潜热通量 \\
+SH/H        & Sensible Heat flux                                  & 感热通量 \\
 $\boldsymbol{R_n}$ & Net Radiation                                 & 净辐射 \\
 GPP         & Gross Primary Productivity                           & 总初级生产力 \\
 NPP         & Net Primary Productivity                             & 净初级生产力 \\
@@ -76,11 +76,11 @@ RSR         & RMSE--Standard Deviation Ratio                      & 均方根误
 $\boldsymbol{r}$ & (Pearson) Correlation Coefficient               & 相关系数 \\
 $\boldsymbol{R^2}$ & Coefficient of Determination                  & 决定系数 \\
 ubR         & Unbiased Correlation Coefficient                   & 无偏相关系数 \\
-ubR2        & Unbiased Coefficient of Determination             & 无偏决定系数 \\
+ubR2        & Squared Correlation after Mean Removal             & 去均值后的相关平方（平台量） \\
 NSE         & Nash--Sutcliffe Efficiency                          & 纳什效率系数 \\
 LNSE        & Log Nash--Sutcliffe Efficiency                      & 对数纳什效率系数 \\
 KGE         & Kling--Gupta Efficiency                             & Kling--Gupta 效率系数 \\
-KGESS       & Standardized Kling--Gupta Efficiency                & 标准化 KGE \\
+KGESS       & Kling--Gupta Efficiency Skill Score                & KGE 技巧评分 \\
 mKGE        & Modified Kling--Gupta Efficiency                    & 改进 KGE \\
 IA          & Index of Agreement                                  & 一致性指数 \\
 CP          & Coefficient of Persistence                          & 持久性系数 \\
